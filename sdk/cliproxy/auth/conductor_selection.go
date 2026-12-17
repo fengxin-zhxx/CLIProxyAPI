@@ -1648,10 +1648,16 @@ func (m *Manager) pickViaPluginScheduler(ctx context.Context, scheduler PluginSc
 		if rejectMessage == "" {
 			rejectMessage = "scheduler rejected candidate selection"
 		}
+		rejectHTTPStatus := resp.RejectHTTPStatus
+		if rejectHTTPStatus == 0 {
+			if cfg, _ := m.runtimeConfig.Load().(*internalconfig.Config); (cfg != nil && cfg.RequireCodexQuotaPolicy) || strings.HasPrefix(rejectCode, "quota_policy_") {
+				rejectHTTPStatus = http.StatusServiceUnavailable
+			}
+		}
 		return nil, true, nil, wrapSchedulerRejectError(newSchedulerRejectionError(
 			rejectCode,
 			rejectMessage,
-			resp.RejectHTTPStatus,
+			rejectHTTPStatus,
 			resp.RejectRetryAfterSeconds,
 			resp.RejectBody,
 		))

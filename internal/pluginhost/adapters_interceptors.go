@@ -106,6 +106,9 @@ func (h *Host) callWebSocketResponseObserver(ctx context.Context, record capabil
 		}
 	}()
 	if errObserve := observer.ObserveWebSocketResponseEvent(ctx, event); errObserve != nil {
+		if record.id == quotaPolicyID {
+			h.fusePlugin(record.id, "QuotaWebsocketObservation", errObserve)
+		}
 		log.Warnf("pluginhost: websocket response observer %s failed: %v", record.id, errObserve)
 	}
 }

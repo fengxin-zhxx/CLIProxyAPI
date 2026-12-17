@@ -17,6 +17,19 @@ import (
 
 func (h *Host) PickAuth(ctx context.Context, req pluginapi.SchedulerPickRequest) (pluginapi.SchedulerPickResponse, bool, error) {
 	records := h.schedulerRecords()
+	if req.Provider == "codex" && h.quotaPolicyStatus()["required"].(bool) {
+		record, ok := h.schedulerRecordByID(quotaPolicyID)
+		if !ok {
+			return pluginapi.SchedulerPickResponse{
+				Handled:          true,
+				Reject:           true,
+				RejectCode:       "quota_policy_unavailable",
+				RejectReason:     "required quota policy is unavailable",
+				RejectHTTPStatus: http.StatusServiceUnavailable,
+			}, true, nil
+		}
+		records = []capabilityRecord{record}
+	}
 	if len(records) == 0 {
 		return pluginapi.SchedulerPickResponse{}, false, nil
 	}
@@ -134,6 +147,9 @@ func (h *Host) SchedulerWantsAcrossPriorities() bool {
 	if h == nil {
 		return false
 	}
+	if h.quotaPolicyStatus()["required"].(bool) {
+		return true
+	}
 	for _, record := range h.activeRecords() {
 		if h.isPluginFused(record.id) || record.plugin.Capabilities.Scheduler == nil {
 			continue
@@ -151,6 +167,9 @@ func (h *Host) SchedulerWantsAcrossPriorities() bool {
 func (h *Host) SchedulerWantsAllPriorityCandidates() bool {
 	if h == nil {
 		return false
+	}
+	if h.quotaPolicyStatus()["required"].(bool) {
+		return true
 	}
 	activeCount := 0
 	for _, record := range h.activeRecords() {

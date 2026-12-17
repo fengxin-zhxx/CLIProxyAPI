@@ -480,6 +480,10 @@ func (e *CodexWebsocketsExecutor) streamCodexDuplex(
 				}) {
 					return false
 				}
+				if errQuota := cliproxyexecutor.CheckQuotaDispatch(streamCtx); errQuota != nil {
+					fail(errQuota)
+					return false
+				}
 				if !cliproxyexecutor.WebsocketAuthEnabled(streamCtx, auth.ID) {
 					fail(fmt.Errorf("websocket credential is no longer enabled"))
 					return false
@@ -628,6 +632,10 @@ func (e *CodexWebsocketsExecutor) streamCodexDuplex(
 			metadataMu.Unlock()
 			if prepared.optimizeMultiAgentV2 || prepared.multiAgentV2Conflict {
 				sess.setMultiAgentV2Optimized(conn, prepared.optimizeMultiAgentV2 && !prepared.multiAgentV2Conflict)
+			}
+			if errQuota := cliproxyexecutor.CheckQuotaDispatch(streamCtx); errQuota != nil {
+				fail(errQuota)
+				return false
 			}
 			if !cliproxyexecutor.WebsocketAuthEnabled(streamCtx, auth.ID) {
 				fail(fmt.Errorf("websocket credential is no longer enabled"))
@@ -790,6 +798,10 @@ func (e *CodexWebsocketsExecutor) streamCodexDuplex(
 					// Control frames bypass response.create translations and built-in defaults.
 					// Except for SIWC configuration_update stripping, unknown fields and unsupported
 					// input are left to upstream validation.
+					if errQuota := cliproxyexecutor.CheckQuotaDispatch(streamCtx); errQuota != nil {
+						fail(errQuota)
+						return
+					}
 					if !cliproxyexecutor.WebsocketAuthEnabled(streamCtx, auth.ID) {
 						fail(fmt.Errorf("websocket credential is no longer enabled"))
 						return

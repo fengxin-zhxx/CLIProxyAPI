@@ -12,6 +12,8 @@ type ServerResponseCompression = ResponseCompressionConfig
 
 // Config represents the application's configuration, loaded from a YAML file.
 type Config struct {
+	// RequireCodexQuotaPolicy fails closed if the quota plugin cannot authorize dispatch.
+	RequireCodexQuotaPolicy bool `yaml:"require-codex-quota-policy" json:"require-codex-quota-policy"`
 	// ServerResponseCompression is the JSON-visible mirror of the downstream
 	// response compression settings (YAML: server.response-compression).
 	ServerResponseCompression ResponseCompressionConfig `yaml:"-" json:"response-compression"`

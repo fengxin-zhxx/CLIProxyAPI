@@ -2164,7 +2164,7 @@ func (m *Manager) executeMixedOnce(ctx context.Context, providers []string, req 
 			var resp cliproxyexecutor.Response
 			errExec := errIntercept
 			if errExec == nil {
-				resp, errExec = executor.Execute(execCtx, auth, execReq, execOpts)
+				resp, errExec = m.quotaExecute(execCtx, executor, auth, execReq, execOpts)
 			}
 			syncActiveAuth()
 			errExec = markUpstreamExecutionAttemptFromContext(execCtx, errExec)
@@ -2192,7 +2192,7 @@ func (m *Manager) executeMixedOnce(ctx context.Context, providers []string, req 
 					executionSeq = m.nextExecutionSeq()
 					startRetry := time.Now()
 					attemptStart = startRetry
-					resp, errExec = executor.Execute(execCtx, auth, execReq, execOpts)
+					resp, errExec = m.quotaExecute(execCtx, executor, auth, execReq, execOpts)
 					syncActiveAuth()
 					errExec = markUpstreamExecutionAttemptFromContext(execCtx, errExec)
 					if !executorReportsAntigravityBusinessAttempt(executor) && (errExec == nil || hasUpstreamExecutionAttempt(errExec)) {
@@ -2523,7 +2523,7 @@ func (m *Manager) executeCountMixedOnce(ctx context.Context, providers []string,
 			var resp cliproxyexecutor.Response
 			errExec := errIntercept
 			if errExec == nil {
-				resp, errExec = executor.CountTokens(execCtx, auth, execReq, execOpts)
+				resp, errExec = m.quotaCountTokens(execCtx, executor, auth, execReq, execOpts)
 			}
 			syncActiveAuth()
 			errExec = markUpstreamExecutionAttemptFromContext(execCtx, errExec)
@@ -2550,7 +2550,7 @@ func (m *Manager) executeCountMixedOnce(ctx context.Context, providers []string,
 					executionSeq = m.nextExecutionSeq()
 					startRetry := time.Now()
 					attemptStart = startRetry
-					resp, errExec = executor.CountTokens(execCtx, auth, execReq, execOpts)
+					resp, errExec = m.quotaCountTokens(execCtx, executor, auth, execReq, execOpts)
 					syncActiveAuth()
 					errExec = markUpstreamExecutionAttemptFromContext(execCtx, errExec)
 					if !executorReportsAntigravityBusinessAttempt(executor) && (errExec == nil || hasUpstreamExecutionAttempt(errExec)) {
@@ -5228,7 +5228,7 @@ func (m *Manager) VerifyInference(ctx context.Context, id, model string) (*Auth,
 	for {
 		activeVerifyAuth.Store(auth)
 		verifyStreamStart := time.Now()
-		streamRes, errStream := executor.ExecuteStream(verifyRefreshCtx(execCtx), auth, req, opts)
+		streamRes, errStream := m.quotaExecuteStream(verifyRefreshCtx(execCtx), executor, auth, req, opts)
 		syncVerifyAuth()
 		if errStream != nil {
 			if errors.Is(errStream, errVerifyCredentialRemoved) {
@@ -5248,7 +5248,7 @@ func (m *Manager) VerifyInference(ctx context.Context, id, model string) (*Auth,
 				for {
 					activeVerifyAuth.Store(auth)
 					verifyExecStart := time.Now()
-					resp, errExec := executor.Execute(verifyRefreshCtx(execCtx), auth, req, opts)
+					resp, errExec := m.quotaExecute(verifyRefreshCtx(execCtx), executor, auth, req, opts)
 					syncVerifyAuth()
 					if errExec != nil {
 						if errors.Is(errExec, errVerifyCredentialRemoved) {
